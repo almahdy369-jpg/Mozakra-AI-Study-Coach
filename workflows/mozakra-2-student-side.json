@@ -1,0 +1,1139 @@
+{
+  "name": "Mozakra 2 · Student side",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "61f47292-c2f8-4a71-a37d-3e53e4e11bca",
+      "name": "Every Morning 7:00"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Settings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "62c4d44f-3e69-4c99-a651-4e1d1a8cca5b",
+      "name": "Read Settings",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Students",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        0
+      ],
+      "id": "95df91bb-d96c-4a1e-a8e2-ce776f7af4d1",
+      "name": "Read Students",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Cards",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        624,
+        0
+      ],
+      "id": "f5888f10-b625-471e-a679-9f30704ec4a7",
+      "name": "Read Cards",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Questions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        832,
+        0
+      ],
+      "id": "3aa2f5ef-5bf2-4117-ac2a-edced03cac4d",
+      "name": "Read Questions",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quizzes",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "4b511d82-fed4-4186-acdb-dce4031456da",
+      "name": "Read Past Quizzes",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = Object.fromEntries($('Read Settings').all().map(i => [String(i.json.key ?? '').trim(), String(i.json.value ?? '').trim()]));\nconst cairoDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);\nconst addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);\nconst rows = n => $(n).all().map(i => i.json);\nconst size = Number(settings.questions_per_quiz) || 5;\nif (!/^https?:\\/\\//.test(settings.quiz_form_url ?? '')) throw new Error('Settings needs quiz_form_url, the production URL of the Open Quiz Link form.');\n\nconst now = new Date();\nconst today = cairoDay(now);\nconst time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(now);\nconst known = new Set(rows('Read Questions').filter(q => q.question_id && q.question_text).map(q => q.question_id));\nconst alreadySent = new Set(rows('Read Past Quizzes').filter(q => String(q.created_at).slice(0, 10) === today).map(q => q.student_id));\n\nconst day = c => String(c.next_review).slice(0, 10);\nconst box = c => Number(c.box) || 1;\nconst missedLast = c => box(c) === 1 && Number(c.wrong_count) > 0 ? 0 : 1; // a wrong answer sends a card to box 1\n\nconst out = [];\nfor (const s of rows('Read Students')) {\n  if (String(s.active).toUpperCase() !== 'TRUE' || !s.email || !s.student_id || alreadySent.has(s.student_id)) continue;\n  const due = rows('Read Cards')\n    .filter(c => c.student_id === s.student_id && known.has(c.question_id) && day(c) <= today)\n    .sort((a, b) => missedLast(a) - missedLast(b) || box(a) - box(b) || day(a).localeCompare(day(b)));\n  if (!due.length) continue;\n  const picked = due.slice(0, size);\n  out.push({ json: {\n    quiz_id: 'QUIZ-' + today.replace(/-/g, '') + '-' + s.student_id,\n    student_id: s.student_id,\n    questions_json: JSON.stringify(picked.map(c => c.question_id)),\n    score: '',\n    status: 'PENDING',\n    created_at: today + ' ' + time,\n    name: s.name || '', email: s.email, count: picked.length, due: due.length,\n    course: settings.course_name || '',\n    form_url: settings.quiz_form_url,\n  } });\n}\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "84f0f425-5d97-4329-aac1-f67518db2768",
+      "name": "Plan Quizzes"
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "hex",
+        "stringLength": 32
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "2932ebbf-e8da-441c-a7cd-ab32908e7232",
+      "name": "Make Secret Token"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quizzes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "quiz_id": "={{ $json.quiz_id }}",
+            "student_id": "={{ $json.student_id }}",
+            "token": "={{ $json.token }}",
+            "questions_json": "={{ $json.questions_json }}",
+            "score": "={{ $json.score }}",
+            "status": "={{ $json.status }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "quiz_id",
+              "displayName": "quiz_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "student_id",
+              "displayName": "student_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "questions_json",
+              "displayName": "questions_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1664,
+        0
+      ],
+      "id": "22651919-3932-4100-a71b-b99f0deea2e5",
+      "name": "Save Quizzes",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nreturn $('Make Secret Token').all().map(({ json: q }) => ({ json: {\n  to: q.email,\n  subject: 'Your 5-minute review · ' + q.count + ' question' + (q.count === 1 ? '' : 's'),\n  html: '<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#1F1C52;border-radius:18px;padding:30px;color:#E3E1F7\">'\n    + '<div style=\"color:#FFD84D;font-weight:bold;font-size:20px\">Mozakra مذاكرة</div>'\n    + '<p style=\"font-size:17px\">Hi ' + esc(q.name || 'there') + ',</p>'\n    + '<p style=\"font-size:16px;line-height:1.6\">You have <b>' + q.due + '</b> question' + (q.due === 1 ? '' : 's') + ' due' + (q.course ? ' in ' + esc(q.course) : '') + '. ' + (q.due > q.count ? 'Here are today\\'s ' + q.count + ', picked for you.' : 'Here is your review for today.') + '</p>'\n    + '<p style=\"margin:26px 0\"><a href=\"' + esc(q.form_url + '?t=' + q.token) + '\" style=\"background:#FFD84D;color:#1F1C52;font-weight:bold;text-decoration:none;padding:14px 24px;border-radius:12px;display:inline-block\">Start my review</a></p>'\n    + '<p style=\"font-size:14px;line-height:1.6;color:#B9B2FF\">Questions you miss come back tomorrow. The ones you know come back after 3, 7 and 14 days. This link is yours only and works once.</p></div>',\n} }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1872,
+        0
+      ],
+      "id": "98f8facb-19d5-4440-a0fd-d86c3e8af9db",
+      "name": "Write Quiz Emails"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        0
+      ],
+      "id": "3140c645-7b91-48c2-a3ad-be4440601894",
+      "name": "Email Student Quiz",
+      "onError": "continueErrorOutput",
+      "webhookId": "3140c645-7b91-48c2-a3ad-be4440601894"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ $input.all().length }} quiz email(s) were not sent. First problem: {{ $json.error?.message ?? $json.error ?? 'unknown' }}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        60
+      ],
+      "id": "1dce312c-b423-4394-a0dd-27829227e0fb",
+      "name": "Report Unsent Emails",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "formTitle": "Your 5-minute review",
+        "formDescription": "Your questions for today are ready. Answer them all, then see your score and the explanations.",
+        "formFields": {
+          "values": [
+            {
+              "fieldType": "hiddenField",
+              "fieldName": "t"
+            }
+          ]
+        },
+        "options": {
+          "path": "quiz",
+          "buttonLabel": "Start",
+          "appendAttribution": false,
+          "customCss": ":root {\n  --font-family: 'Readex Pro', 'Segoe UI', sans-serif;\n  --color-background: #1F1C52;\n  --color-card-bg: #FAF7F0;\n  --color-card-border: #47439A;\n  --color-card-shadow: rgba(0, 0, 0, .35);\n  --color-header: #1F1C52;\n  --color-header-subtext: #4F4B85;\n  --color-label: #1F1C52;\n  --color-input-text: #24224A;\n  --color-input-border: #9B94C9;\n  --color-focus-border: #6C5CE7;\n  --color-submit-btn-bg: #FFD84D;\n  --color-submit-btn-text: #1F1C52;\n  --color-required: #C2374B;\n  --color-error: #C2374B;\n  --color-link: #4F4B85;\n  --font-size-header: 24px;\n  --font-size-label: 16px;\n  --font-size-input: 15px;\n  --font-size-subheader: 15px;\n  --border-radius-card: 22px;\n  --border-radius-input: 14px;\n  --container-width: min(620px, calc(100vw - 32px));\n}"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        400
+      ],
+      "id": "81e6dbc3-58fd-427f-aef3-c070df6e8514",
+      "name": "Open Quiz Link",
+      "webhookId": "81e6dbc3-58fd-427f-aef3-c070df6e8514"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quizzes",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "token",
+              "lookupValue": "={{ $json.t || 'missing' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        400
+      ],
+      "id": "65cb6d73-7243-4c80-ac73-29dddff05232",
+      "name": "Find Quiz",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Questions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        416,
+        400
+      ],
+      "id": "0a2e28b8-948d-4371-a50c-e977d3d9950c",
+      "name": "Read Quiz Questions",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const token = String($('Open Quiz Link').first().json.t ?? '').trim();\nconst quiz = $('Find Quiz').all().map(i => i.json).find(q => token.length >= 10 && q.token === token);\nconst problem = (title, message) => [{ json: { ok: false, title, message } }];\n\nif (!quiz) return problem('This link does not work', 'Open the link from your latest Mozakra email, or ask your teacher for help.');\nif (quiz.status === 'COMPLETED') return problem('You already finished this quiz', 'Your score was ' + quiz.score + '. Your next review arrives by email.');\n\nlet ids = [];\ntry { ids = JSON.parse(quiz.questions_json); } catch (e) { /* handled below */ }\n// n8n escapes < and > twice in form labels, so show their full-width twins instead\nconst plain = s => String(s ?? '').replace(/</g, '＜').replace(/>/g, '＞').replace(/\\s+/g, ' ').trim();\nconst bank = new Map($('Read Quiz Questions').all().map(i => [i.json.question_id, i.json]));\nconst questions = (Array.isArray(ids) ? ids : []).map(id => bank.get(id)).filter(Boolean).map((q, i) => ({\n  question_id: q.question_id,\n  label: (i + 1) + '. ' + plain(q.question_text),\n  question_text: q.question_text,\n  options: { A: q.option_a, B: q.option_b, C: q.option_c, D: q.option_d },\n  correct_answer: String(q.correct_answer).trim().toUpperCase(),\n  explanation: q.explanation,\n}));\nif (!questions.length) return problem('These questions are no longer available', 'Your teacher changed the question bank. Your next review arrives by email.');\n\nconst form = questions.map(q => ({\n  fieldLabel: q.label, fieldType: 'radio', requiredField: true,\n  fieldOptions: { values: Object.entries(q.options).map(([letter, text]) => ({ option: letter + ') ' + plain(text) })) },\n}));\nreturn [{ json: { ok: true, token, quiz_id: quiz.quiz_id, student_id: quiz.student_id, questions, form } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        400
+      ],
+      "id": "d2342538-26c6-425f-aa17-802c2b697e45",
+      "name": "Build Quiz Page"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c752e355-2dc4-4530-a6f8-7335dbb9d5cb",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        400
+      ],
+      "id": "b0580659-b2a3-4cec-a3de-891b36f0e975",
+      "name": "Is Link Good?"
+    },
+    {
+      "parameters": {
+        "operation": "page",
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.form) }}",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 3,
+        "resumeUnit": "hours",
+        "options": {
+          "formTitle": "Your 5-minute review",
+          "formDescription": "={{ $json.questions.length }} questions. Pick one answer for each.",
+          "buttonLabel": "Check my answers",
+          "customCss": ":root {\n  --font-family: 'Readex Pro', 'Segoe UI', sans-serif;\n  --color-background: #1F1C52;\n  --color-card-bg: #FAF7F0;\n  --color-card-border: #47439A;\n  --color-card-shadow: rgba(0, 0, 0, .35);\n  --color-header: #1F1C52;\n  --color-header-subtext: #4F4B85;\n  --color-label: #1F1C52;\n  --color-input-text: #24224A;\n  --color-input-border: #9B94C9;\n  --color-focus-border: #6C5CE7;\n  --color-submit-btn-bg: #FFD84D;\n  --color-submit-btn-text: #1F1C52;\n  --color-required: #C2374B;\n  --color-error: #C2374B;\n  --color-link: #4F4B85;\n  --font-size-header: 24px;\n  --font-size-label: 16px;\n  --font-size-input: 15px;\n  --font-size-subheader: 15px;\n  --border-radius-card: 22px;\n  --border-radius-input: 14px;\n  --container-width: min(620px, calc(100vw - 32px));\n}"
+        }
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        340
+      ],
+      "id": "965279a2-3f42-4988-a169-2f0ad9f09b99",
+      "name": "Quiz Page",
+      "webhookId": "965279a2-3f42-4988-a169-2f0ad9f09b99"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quizzes",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "token",
+              "lookupValue": "={{ $('Build Quiz Page').first().json.token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        340
+      ],
+      "id": "e2a65395-6229-4bf9-a0f4-404508d45666",
+      "name": "Check Quiz Again",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Cards",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "student_id",
+              "lookupValue": "={{ $('Build Quiz Page').first().json.student_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1456,
+        340
+      ],
+      "id": "3d1a189b-c7ea-47f2-a52a-4022e6e11759",
+      "name": "Read My Cards",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const cairoDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);\nconst addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst { token, quiz_id, student_id, questions } = $('Build Quiz Page').first().json;\nconst answers = $('Quiz Page').first().json;\n\n// The page waits 3 hours. If nobody answered, stop here and leave the quiz open.\nif (!questions.some(q => answers[q.label])) return [];\n\n// Someone may have the quiz open in two tabs: only the first submit counts.\nconst quiz = $('Check Quiz Again').all().map(i => i.json).find(q => q.token === token);\nif (!quiz || quiz.status === 'COMPLETED') {\n  return [{ json: { open: false, title: 'You already finished this quiz', message: 'Only your first answers count. Your next review arrives by email.' } }];\n}\n\nconst WAIT = { 1: 1, 2: 3, 3: 7, 4: 14 }; // days until a card in this box comes back\nconst today = cairoDay(new Date());\nconst cards = new Map($('Read My Cards').all().map(i => [i.json.question_id, i.json]).filter(([, c]) => c.student_id === student_id));\nconst moves = [], review = [];\nlet right = 0;\n\nfor (const q of questions) {\n  const picked = String(answers[q.label] ?? '').trim().charAt(0).toUpperCase();\n  const ok = picked === q.correct_answer;\n  if (ok) right++;\n  const card = cards.get(q.question_id);\n  let box = card ? Number(card.box) || 1 : 1, next = card ? String(card.next_review).slice(0, 10) : '';\n  if (card) {\n    let wrong = Number(card.wrong_count) || 0;\n    if (next <= today) { // a card moves once per review, even if an older quiz held it too\n      box = ok ? Math.min(box + 1, 4) : 1;\n      next = addDays(today, WAIT[box]);\n      if (!ok) wrong++;\n    }\n    moves.push({ card_id: card.card_id, box, next_review: next, wrong_count: wrong });\n  }\n  review.push({ ...q, picked, ok, box, next });\n}\nif (!moves.length) throw new Error('No cards found for ' + student_id + ' in ' + quiz_id + '.');\n\nconst total = questions.length, score = right + '/' + total;\nconst cheer = right === total ? 'Full marks!' : right / total >= 0.6 ? 'Good work.' : 'Good start. These come back tomorrow.';\nconst colors = { 1: '#FF8FA3', 2: '#FFD84D', 3: '#7EF0C8', 4: '#B9B2FF' };\nconst html = '<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Mozakra · your score</title>'\n  + '<link href=\"https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Readex+Pro:wght@400;600;700&display=swap\" rel=\"stylesheet\"><style>'\n  + '*{box-sizing:border-box;margin:0}body{font-family:\"Readex Pro\",system-ui,sans-serif;background:#1F1C52;color:#E3E1F7;line-height:1.55;padding:34px 18px}main{max-width:680px;margin:auto}'\n  + 'h1{font-size:72px;line-height:1;color:#FFFDF6}.cheer{font:700 32px Caveat,cursive;color:#FFD84D;margin:6px 0 24px}'\n  + 'article{background:#FAF7F0;color:#24224A;border-radius:18px;padding:20px 22px;margin-bottom:16px;overflow-wrap:anywhere}article h2{font-size:17px;margin-bottom:10px}'\n  + '.a{border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:15px}.r{background:#D9F7EB}.w{background:#FFE1E5}.e{font-size:14px;margin:10px 0}.b{display:inline-block;border-radius:8px;padding:4px 10px;font-size:13px;font-weight:600;color:#1F1C52}</style></head><body><main>'\n  + '<h1>' + score + '</h1><p class=\"cheer\">' + cheer + '</p>'\n  + review.map((q, i) => '<article dir=\"auto\"><h2>' + (i + 1) + '. ' + esc(q.question_text) + '</h2>'\n    + (q.ok ? '' : '<div class=\"a w\">Your answer: ' + esc(q.picked ? q.picked + ') ' + q.options[q.picked] : 'none') + '</div>')\n    + '<div class=\"a r\">Right answer: ' + esc(q.correct_answer + ') ' + q.options[q.correct_answer]) + '</div>'\n    + '<p class=\"e\">' + esc(q.explanation) + '</p>'\n    + (q.next ? '<span class=\"b\" style=\"background:' + colors[q.box] + '\">Box ' + q.box + ' · back on ' + q.next + '</span>' : '') + '</article>').join('')\n  + '</main></body></html>';\n\nreturn [{ json: { open: true, token, quiz_id, score, status: 'COMPLETED', moves, html } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        340
+      ],
+      "id": "b7d97f7f-858b-409d-af0b-803eb1671152",
+      "name": "Grade Quiz"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d5bb2dd6-02e7-4fba-acd6-338f803fe5d0",
+              "leftValue": "={{ $json.open }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1872,
+        340
+      ],
+      "id": "4769d1c6-f8c8-4872-aef2-cabb8fb74f31",
+      "name": "Is Quiz Still Open?"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quizzes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "token": "={{ $json.token }}",
+            "score": "={{ $json.score }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [
+            "token"
+          ],
+          "schema": [
+            {
+              "id": "token",
+              "displayName": "token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2080,
+        320
+      ],
+      "id": "79356e93-92be-4e42-a218-1e8b128e2f6c",
+      "name": "Close Quiz",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "return $('Grade Quiz').first().json.moves.map(json => ({ json }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        320
+      ],
+      "id": "18fc0c58-a83c-479f-a585-0b3284140800",
+      "name": "Card Moves"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Cards",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "card_id": "={{ $json.card_id }}",
+            "box": "={{ $json.box }}",
+            "next_review": "={{ $json.next_review }}",
+            "wrong_count": "={{ $json.wrong_count }}"
+          },
+          "matchingColumns": [
+            "card_id"
+          ],
+          "schema": [
+            {
+              "id": "card_id",
+              "displayName": "card_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "box",
+              "displayName": "box",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "next_review",
+              "displayName": "next_review",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "wrong_count",
+              "displayName": "wrong_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2496,
+        320
+      ],
+      "id": "2e75eadd-ab02-4713-a32d-56f075c64c9f",
+      "name": "Move Cards",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "={{ $('Grade Quiz').first().json.html }}"
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        2704,
+        320
+      ],
+      "id": "6a273b7c-3f20-4d77-ab33-47573a8fce53",
+      "name": "Show Result",
+      "executeOnce": true,
+      "webhookId": "6a273b7c-3f20-4d77-ab33-47573a8fce53"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {
+          "formTitle": "Mozakra",
+          "customCss": ":root {\n  --font-family: 'Readex Pro', 'Segoe UI', sans-serif;\n  --color-background: #1F1C52;\n  --color-card-bg: #FAF7F0;\n  --color-card-border: #47439A;\n  --color-card-shadow: rgba(0, 0, 0, .35);\n  --color-header: #1F1C52;\n  --color-header-subtext: #4F4B85;\n  --color-label: #1F1C52;\n  --color-input-text: #24224A;\n  --color-input-border: #9B94C9;\n  --color-focus-border: #6C5CE7;\n  --color-submit-btn-bg: #FFD84D;\n  --color-submit-btn-text: #1F1C52;\n  --color-required: #C2374B;\n  --color-error: #C2374B;\n  --color-link: #4F4B85;\n  --font-size-header: 24px;\n  --font-size-label: 16px;\n  --font-size-input: 15px;\n  --font-size-subheader: 15px;\n  --border-radius-card: 22px;\n  --border-radius-input: 14px;\n  --container-width: min(620px, calc(100vw - 32px));\n}"
+        }
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.3,
+      "position": [
+        2080,
+        530
+      ],
+      "id": "9dd5beec-c95c-4368-a72b-c0a3fe35cee6",
+      "name": "Show Link Problem",
+      "webhookId": "9dd5beec-c95c-4368-a72b-c0a3fe35cee6"
+    }
+  ],
+  "connections": {
+    "Every Morning 7:00": {
+      "main": [
+        [
+          {
+            "node": "Read Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Settings": {
+      "main": [
+        [
+          {
+            "node": "Read Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Students": {
+      "main": [
+        [
+          {
+            "node": "Read Cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Cards": {
+      "main": [
+        [
+          {
+            "node": "Read Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Questions": {
+      "main": [
+        [
+          {
+            "node": "Read Past Quizzes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Past Quizzes": {
+      "main": [
+        [
+          {
+            "node": "Plan Quizzes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan Quizzes": {
+      "main": [
+        [
+          {
+            "node": "Make Secret Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make Secret Token": {
+      "main": [
+        [
+          {
+            "node": "Save Quizzes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Quizzes": {
+      "main": [
+        [
+          {
+            "node": "Write Quiz Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Quiz Emails": {
+      "main": [
+        [
+          {
+            "node": "Email Student Quiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Student Quiz": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Report Unsent Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open Quiz Link": {
+      "main": [
+        [
+          {
+            "node": "Find Quiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Quiz": {
+      "main": [
+        [
+          {
+            "node": "Read Quiz Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Quiz Questions": {
+      "main": [
+        [
+          {
+            "node": "Build Quiz Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Quiz Page": {
+      "main": [
+        [
+          {
+            "node": "Is Link Good?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Link Good?": {
+      "main": [
+        [
+          {
+            "node": "Quiz Page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show Link Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quiz Page": {
+      "main": [
+        [
+          {
+            "node": "Check Quiz Again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Quiz Again": {
+      "main": [
+        [
+          {
+            "node": "Read My Cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read My Cards": {
+      "main": [
+        [
+          {
+            "node": "Grade Quiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Grade Quiz": {
+      "main": [
+        [
+          {
+            "node": "Is Quiz Still Open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Quiz Still Open?": {
+      "main": [
+        [
+          {
+            "node": "Close Quiz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show Link Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close Quiz": {
+      "main": [
+        [
+          {
+            "node": "Card Moves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Card Moves": {
+      "main": [
+        [
+          {
+            "node": "Move Cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move Cards": {
+      "main": [
+        [
+          {
+            "node": "Show Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Cairo",
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}

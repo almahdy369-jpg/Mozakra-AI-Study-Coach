@@ -1,0 +1,566 @@
+{
+  "name": "Mozakra 3 · Weekly report and errors",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        -128
+      ],
+      "id": "3ee068fb-f6ab-4156-bea6-491a0cf43be0",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const errData = $input.first().json || {};\nconst workflowName = errData.workflow?.name || 'Unknown Workflow';\nconst nodeName = errData.execution?.lastNodeExecuted || errData.trigger?.error?.node?.name || 'Unknown Node';\nconst errorMessage = errData.execution?.error?.message || errData.trigger?.error?.message || 'Unknown Error';\nconst executionUrl = errData.execution?.url || '';\n\nreturn [\n  {\n    json: {\n      timestamp: new Date().toISOString(),\n      workflow_name: workflowName,\n      node_name: nodeName,\n      error_message: errorMessage,\n      execution_url: executionUrl\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        96,
+        -128
+      ],
+      "id": "767b4c0d-c469-4f01-a375-0cdd76c755eb",
+      "name": "Format Error Row"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Errors",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "node_name",
+              "displayName": "node_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error_id",
+              "displayName": "error_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "failed_node",
+              "displayName": "failed_node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "run_url",
+              "displayName": "run_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        -128
+      ],
+      "id": "2e5fb255-39a8-4db6-b013-ed7fb8daa856",
+      "name": "Log Error to Sheet"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 16
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        32
+      ],
+      "id": "98704ce6-2a9a-4125-8b0c-795731c12917",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Quizzes",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        96,
+        32
+      ],
+      "id": "2d2c7b7b-fcf4-4108-a80f-cc3265193d94",
+      "name": "Get Quizzes",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Cards",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        32
+      ],
+      "id": "21ca38bd-a864-4385-88eb-256fcbd90896",
+      "name": "Get Cards",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Questions",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        32
+      ],
+      "id": "4c2c4daf-ea8c-47e9-8c24-beffe3b76e5c",
+      "name": "Get Questions",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Lectures",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        592,
+        32
+      ],
+      "id": "d8e5d71e-bbef-43cb-9a84-50094cdd7b79",
+      "name": "Get Lectures",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Settings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        -128
+      ],
+      "id": "9634c5bd-5250-44f6-a521-5e2658fa39ed",
+      "name": "Get Alert Settings",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get Alert Settings').all().find(i => i.json.key === 'teacher_email').json.value }}",
+        "subject": "={{ \"Mozakra error: \" + $('Format Error Row').first().json.workflow_name }}",
+        "message": "=<p><b>{{ $('Format Error Row').first().json.workflow_name }}</b> stopped at <b>{{ $('Format Error Row').first().json.node_name }}</b>.</p><p>{{ $('Format Error Row').first().json.error_message.replace(/&/g, '&amp;').replace(/</g, '&lt;') }}</p><p><a href=\"{{ $('Format Error Row').first().json.execution_url }}\">Open the run in n8n</a></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        -128
+      ],
+      "id": "03bef784-1a82-4686-a2d4-5b109f135268",
+      "name": "Email Error Alert",
+      "executeOnce": true,
+      "webhookId": "03bef784-1a82-4686-a2d4-5b109f135268"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Students",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        32
+      ],
+      "id": "e70853d5-ac63-4464-a4b3-a2f47acbd803",
+      "name": "Get Report Students",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Settings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        32
+      ],
+      "id": "1ec8e58e-b3dc-409e-a426-3630a58b83f2",
+      "name": "Get Report Settings",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = Object.fromEntries($('Get Report Settings').all().map(i => [String(i.json.key ?? '').trim(), String(i.json.value ?? '').trim()]));\nconst cairoDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);\nconst addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst rows = n => $(n).all().map(i => i.json);\nif (!settings.teacher_email) throw new Error('Settings has no teacher_email, so the weekly report has nobody to go to.');\n\nconst today = cairoDay(new Date());\nconst from = addDays(today, -7);\nconst names = new Map(rows('Get Report Students').map(s => [s.student_id, s.name || s.student_id]));\nconst questions = new Map(rows('Get Questions').map(q => [q.question_id, q]));\nconst lectures = new Map(rows('Get Lectures').map(l => [l.lecture_id, l.title]));\n\n// 1. Scores: every quiz sent in the last 7 days\nconst quizzes = rows('Get Quizzes').filter(q => q.quiz_id && String(q.created_at).slice(0, 10) > from);\nconst people = new Map();\nfor (const q of quizzes) {\n  const p = people.get(q.student_id) ?? { name: names.get(q.student_id) ?? q.student_id, sent: 0, done: 0, right: 0, total: 0 };\n  p.sent++;\n  const score = String(q.score ?? '').match(/^(\\d+)\\s*\\/\\s*(\\d+)$/);\n  if (q.status === 'COMPLETED' && score) { p.done++; p.right += +score[1]; p.total += +score[2]; }\n  people.set(q.student_id, p);\n}\nconst pct = p => p.total ? Math.round(100 * p.right / p.total) : null;\nconst scores = [...people.values()].map(p => ({ ...p, average: pct(p) })).sort((a, b) => (b.average ?? -1) - (a.average ?? -1));\nconst done = scores.reduce((n, p) => n + p.done, 0);\nconst average = pct(scores.reduce((t, p) => ({ right: t.right + p.right, total: t.total + p.total }), { right: 0, total: 0 }));\n\n// 2 and 3. Weakest topics and hardest questions, from the wrong answers on the cards\nconst perQuestion = new Map(), perLecture = new Map();\nfor (const c of rows('Get Cards')) {\n  const wrong = Number(c.wrong_count) || 0, q = questions.get(c.question_id);\n  if (!wrong || !q) continue;\n  perQuestion.set(c.question_id, (perQuestion.get(c.question_id) ?? 0) + wrong);\n  perLecture.set(q.lecture_id, (perLecture.get(q.lecture_id) ?? 0) + wrong);\n}\nconst top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n);\nconst weakest = top(perLecture, 3).map(([id, wrong]) => ({ title: lectures.get(id) ?? id, wrong }));\nconst hardest = top(perQuestion, 5).map(([id, wrong]) => ({ question: questions.get(id).question_text, answer: questions.get(id).correct_answer, wrong }));\n\nconst cell = 'padding:8px 10px;border-bottom:1px solid #E8E2F2;text-align:left';\nconst list = (items, f) => items.length ? '<ol style=\"padding-left:20px;line-height:1.6\">' + items.map(x => '<li>' + f(x) + '</li>').join('') + '</ol>' : '<p>No wrong answers yet.</p>';\nconst html = '<div style=\"font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#24224A\">'\n  + '<div style=\"background:#1F1C52;color:#FFFDF6;padding:22px 26px;border-radius:16px 16px 0 0\"><div style=\"color:#FFD84D;font-weight:bold\">Mozakra weekly report</div>'\n  + '<div style=\"font-size:22px;font-weight:bold;margin-top:4px\">' + esc(settings.course_name || 'Your course') + '</div><div>' + addDays(from, 1) + ' to ' + today + '</div></div>'\n  + '<div style=\"background:#FAF7F0;padding:22px 26px;border-radius:0 0 16px 16px\">'\n  + '<p style=\"font-size:17px\"><b>' + done + ' of ' + quizzes.length + '</b> quizzes finished' + (average === null ? '.' : ', average score <b>' + average + '%</b>.') + '</p>'\n  + '<h3>Scores</h3>' + (scores.length ? '<table style=\"border-collapse:collapse;width:100%\"><tr><th style=\"' + cell + '\">Student</th><th style=\"' + cell + '\">Finished</th><th style=\"' + cell + '\">Average</th></tr>'\n    + scores.map(p => '<tr><td style=\"' + cell + '\">' + esc(p.name) + '</td><td style=\"' + cell + '\">' + p.done + ' / ' + p.sent + '</td><td style=\"' + cell + '\">' + (p.average === null ? 'none yet' : p.average + '%') + '</td></tr>').join('') + '</table>' : '<p>No quizzes were sent this week.</p>')\n  + '<h3>Weakest topics</h3>' + list(weakest, w => esc(w.title) + ': <b>' + w.wrong + '</b> wrong')\n  + '<h3>Hardest questions</h3>' + list(hardest, h => esc(h.question) + ' <b>(answer ' + esc(h.answer) + ', missed ' + h.wrong + ' times)</b>')\n  + '</div></div>';\n\nreturn [{ json: { to: settings.teacher_email, subject: 'Mozakra weekly report · ' + today, html, sent: quizzes.length, done, average, scores, weakest, hardest } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        32
+      ],
+      "id": "21f1b2d4-12e3-4c12-a2f1-e00ce9dabf40",
+      "name": "Build Weekly Report"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1248,
+        32
+      ],
+      "id": "d104f10d-b989-41fd-a812-71ddedd00f47",
+      "name": "Email Weekly Report",
+      "webhookId": "d104f10d-b989-41fd-a812-71ddedd00f47"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Row": {
+      "main": [
+        [
+          {
+            "node": "Log Error to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Quizzes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Quizzes": {
+      "main": [
+        [
+          {
+            "node": "Get Cards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Cards": {
+      "main": [
+        [
+          {
+            "node": "Get Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Questions": {
+      "main": [
+        [
+          {
+            "node": "Get Lectures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Error to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Get Alert Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Alert Settings": {
+      "main": [
+        [
+          {
+            "node": "Email Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lectures": {
+      "main": [
+        [
+          {
+            "node": "Get Report Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Report Students": {
+      "main": [
+        [
+          {
+            "node": "Get Report Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Report Settings": {
+      "main": [
+        [
+          {
+            "node": "Build Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Weekly Report": {
+      "main": [
+        [
+          {
+            "node": "Email Weekly Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Cairo",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "YOUR_ERROR_WORKFLOW_ID"
+  }
+}
