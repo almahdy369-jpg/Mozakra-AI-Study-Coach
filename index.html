@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mozakra · AI study coach</title>
+<meta name="description" content="Drop a lecture PDF into Google Drive. n8n and Gemini turn it into a study pack and a daily quiz that brings back what each student forgets.">
+<meta property="og:title" content="Mozakra · AI study coach in n8n">
+<meta property="og:description" content="Lecture PDF to study pack to a daily 5-minute quiz. Try the real workflow code in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23FAF7F0'/%3E%3Cpath d='M12 23c8-3 14-2 20 2 6-4 12-5 20-2v23c-8-3-14-2-20 2-6-4-12-5-20-2z' fill='%231F1C52'/%3E%3Cpath d='M32 25v23' stroke='%23FFD84D' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Readex+Pro:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#FAF7F0"/><path d="M12 23c8-3 14-2 20 2 6-4 12-5 20-2v23c-8-3-14-2-20 2-6-4-12-5-20-2z" fill="#1F1C52"/><path d="M32 25v23" stroke="#FFD84D" stroke-width="3"/></svg>Mozakra <span lang="ar">مذاكرة</span></a>
+  <div class="links">
+    <a href="#lecture" data-ar="المحاضرة">Lecture</a>
+    <a href="#quiz" data-ar="كويز اليوم">Daily quiz</a>
+    <a href="#memory" data-ar="الصناديق">Memory boxes</a>
+    <a href="#checker" data-ar="المراجع">Checker</a>
+    <a href="#workflows" data-ar="الوركفلوز">Workflows</a>
+  </div>
+  <button id="lang" type="button" lang="ar">عربي</button>
+</div></nav>
+
+<header class="wrap hero" id="top">
+  <div>
+    <h1>Mozakra <span lang="ar">مذاكرة</span></h1>
+    <p class="lead" data-ar="المدرس يحط ملف المحاضرة، و<b>كل طالب يوصله كويز 5 دقايق كل يوم</b> في الحاجات اللي <span class='hl'>هو بينساها بالذات</span>.">The teacher drops in a lecture PDF. <b>Every student gets a 5-minute quiz each morning</b> on exactly what <span class="hl">they keep forgetting</span>.</p>
+    <div class="cta">
+      <a class="btn y" href="#lecture" data-ar="تجربة محاضرة">Try a lecture</a>
+      <a class="btn o" href="#workflows" data-ar="الوركفلوز">See the workflows</a>
+    </div>
+    <p class="scribble" data-ar="الـ AI يكتب، الكود يراجع، والذاكرة تثبت">AI writes. Code checks. Memory sticks.</p>
+  </div>
+  <div class="desk" dir="ltr">
+    <div class="notebook" aria-hidden="true"><div class="holes"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="page"><b>This week</b><span>☑ webhooks</span><span>☑ JSON</span><span>☐ 5-minute review</span><span>☐ the two I missed</span></div></div>
+    <p class="sticky" aria-hidden="true">missed it? see you tomorrow</p>
+    <button class="fc" id="flash" type="button" aria-label="Flashcard, press to flip"><span class="face front"><small></small><b></b><i data-ar="اضغط للإجابة">tap for the answer</i></span><span class="face back"><small></small><b></b><i data-ar="اضغط للكارت التالي">tap for the next card</i></span></button>
+  </div>
+</header>
+
+<main>
+<section id="lecture"><div class="wrap">
+  <h2 data-ar="من ملف PDF لكويز جاهز">From a PDF to a ready quiz</h2>
+  <p class="sub" data-ar="n8n يقرا الملف وGemini يكتب الأسئلة، وبعدها الكود يشيل الضعيف منها قبل ما أي طالب يشوفها. المحاضرة دي مثال، وكود المراجعة هو كود الوركفلو نفسه.">n8n reads the file and Gemini writes the questions. Then code removes the weak ones before any student sees them. This lecture is an example; the checking code is the workflow’s own.</p>
+  <div class="two">
+    <div class="folder">
+      <h3>Google Drive · Lectures</h3>
+      <div class="pdf" dir="ltr"><span>PDF</span><div><b>Webhooks and JSON in n8n.pdf</b><small>example lecture</small></div></div>
+      <button class="btn y" id="drop" type="button" data-ar="إضافة المحاضرة للفولدر">Drop it in the folder</button>
+    </div>
+    <ol class="pipe" id="pipe" aria-live="polite"></ol>
+  </div>
+  <div id="pack" hidden></div>
+</div></section>
+
+<section id="quiz"><div class="wrap">
+  <h2 data-ar="مراجعة النهارده في 5 دقايق">Today’s 5-minute review</h2>
+  <p class="sub" data-ar="الساعة 7 الصبح كل طالب يوصله لينك خاص بيه. الإجابات بتتصحح بنفس كود الوركفلو، وكل سؤال بيتحرك لصندوقه.">At 7:00 each student gets a private link. Your answers here are graded by the workflow’s own code, and each question moves to its box.</p>
+  <div class="two wide">
+    <div class="qcard" id="qcard" dir="ltr" lang="en"></div>
+    <div>
+      <div class="email" dir="ltr" lang="en"><small id="mailMeta"></small><b id="mailSubject"></b><div id="mailBody"></div></div>
+      <div class="boxes" id="quizBoxes"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="memory"><div class="wrap">
+  <h2 data-ar="السؤال اللي يتنسي يرجع بدري">What you forget comes back sooner</h2>
+  <p class="sub" data-ar="الإجابة الصح تطلّع الكارت صندوق، فيرجع بعد فترة أطول. الغلط يرجّعه لصندوق 1، فيرجع بكرة. التجربة دي بتمشّي طالب على 30 يوم بقواعد الوركفلو.">A right answer moves a card up one box, so it waits longer. A wrong answer sends it back to box 1, so it returns tomorrow. Follow one student through 30 days with the workflow’s rules.</p>
+  <div class="two">
+    <div class="card">
+      <div class="ctrl">
+        <button class="btn y" id="play" type="button"></button>
+        <button class="btn o" id="reset" type="button" data-ar="من الأول">Start over</button>
+        <label><span data-ar="نسبة الإجابات الصح">Right answers</span> <output id="skillOut" dir="ltr"></output><input type="range" id="skill" min="20" max="100" step="5" value="70"></label>
+      </div>
+      <div class="boxes" id="simBoxes"></div>
+    </div>
+    <div class="card">
+      <div class="nums"><div><b id="simDay" dir="ltr"></b><span data-ar="اليوم">day</span></div><div><b id="simKnown" dir="ltr"></b><span data-ar="كروت في صندوق 3 و4">cards in boxes 3 and 4</span></div><div><b id="simAsked" dir="ltr"></b><span data-ar="سؤال اتجاوب">questions answered</span></div></div>
+      <svg id="chart" viewBox="0 0 520 230" role="img" aria-label="Cards in boxes 3 and 4 by day"></svg>
+      <p class="legend"><i class="l1"></i><span data-ar="كروت في صندوق 3 و4">Cards in boxes 3 and 4</span><i class="l2"></i><span data-ar="أسئلة اليوم">Questions that day</span></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="checker"><div class="wrap">
+  <h2 data-ar="جرّب تعدّي سؤال ضعيف">Try to sneak in a weak question</h2>
+  <p class="sub" data-ar="Gemini شاطر بس بيغلط. نود Validate Questions بترفض السؤال المكسور، وهي اللي شغالة هنا.">Gemini is good, not perfect. The Validate Questions node rejects broken questions, and it is what runs here.</p>
+  <div class="two wide">
+    <form class="card" id="chk" dir="ltr">
+      <div class="presets" id="presets"></div>
+      <label>Question<input name="question_text" dir="auto"></label>
+      <div class="opts4"><label>A<input name="option_a" dir="auto"></label><label>B<input name="option_b" dir="auto"></label><label>C<input name="option_c" dir="auto"></label><label>D<input name="option_d" dir="auto"></label></div>
+      <label>Right answer<select name="correct_answer"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></label>
+    </form>
+    <div class="verdict" aria-live="polite"><b class="stamp" id="stamp"></b><ul id="why"></ul></div>
+  </div>
+</div></section>
+
+<section id="report"><div class="wrap">
+  <h2 data-ar="تقرير الجمعة للمدرس">The teacher’s Friday report</h2>
+  <p class="sub" data-ar="كل جمعة الساعة 4 العصر: الدرجات، وأضعف المواضيع، وأصعب الأسئلة. ده الإيميل اللي الوركفلو بيكتبه، على فصل تجريبي من 4 طلاب.">Every Friday at 16:00: scores, weakest topics and hardest questions. This is the email the workflow writes, for a made-up class of four.</p>
+  <div class="two wide">
+    <div class="mailframe" id="reportMail" dir="ltr" lang="en"></div>
+    <dl class="rules">
+      <div><dt data-ar="مرة واحدة">Once</dt><dd data-ar="كل لينك كويز يشتغل مرة. لو اتفتح في تابين، أول إجابة هي اللي تتحسب.">Each quiz link works once. Open it in two tabs and only the first answers count.</dd></div>
+      <div><dt><bdi dir="ltr">8+</bdi></dt><dd data-ar="أسئلة سليمة على الأقل، وإلا المحاضرة تقف والمدرس يعرف.">good questions, or the lecture stops and the teacher is told.</dd></div>
+      <div><dt data-ar="بالإيميل">By email</dt><dd data-ar="أي خطأ في أي وركفلو يتسجل في الشيت ويوصل للمدرس.">any failure in any workflow is logged in the sheet and sent to the teacher.</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section id="workflows"><div class="wrap">
+  <h2 data-ar="3 وركفلوز في n8n">Three n8n workflows</h2>
+  <p class="sub" data-ar="الخرايط دي مرسومة من الملفات نفسها. اختيار أي نود يعرض وظيفتها والكود بتاعها.">These maps are drawn from the files themselves. Pick a node to see what it does and read its code.</p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div class="canvas" id="canvas" dir="ltr" tabindex="0" aria-label="Workflow map"></div>
+  <div class="inspect" id="inspect" dir="ltr" lang="en"></div>
+</div></section>
+
+<section id="build"><div class="wrap">
+  <h2 data-ar="تشغيله عندك">Run it yourself</h2>
+  <ol class="steps">
+    <li><h3 data-ar="الشيت">The sheet</h3><p data-ar="رفع Mozakra.xlsx على Google Drive وفتحه كـ Google Sheet، وكتابة إيميل المدرس والطلاب.">Upload Mozakra.xlsx to Google Drive, open it as a Google Sheet, and fill in the teacher email and the students.</p></li>
+    <li><h3 data-ar="الاستيراد">Import</h3><p data-ar="استيراد الملفات التلاتة، وتوصيل حسابات جوجل وGemini، وتبديل أي قيمة بتبدأ بـ <bdi dir='ltr'>YOUR_</bdi>.">Import the three files, connect Google and Gemini, and replace every value that starts with YOUR_.</p></li>
+    <li><h3 data-ar="لينك الكويز">The quiz link</h3><p data-ar="نسخ رابط Production من نود Open Quiz Link، ولصقه في quiz_form_url في تاب Settings.">Copy the production URL from the Open Quiz Link node into quiz_form_url in the Settings tab.</p></li>
+    <li><h3 data-ar="التفعيل">Activate</h3><p data-ar="تفعيل وركفلو 3 الأول، وبعده 1 و2، وأول محاضرة في الفولدر.">Activate workflow 3 first, then 1 and 2, and drop in your first lecture.</p></li>
+  </ol>
+  <div class="cta">
+    <a class="btn y" href="workflows/mozakra-1-teacher-side.json" download data-ar="1 · المدرس">1 · Teacher side</a>
+    <a class="btn y" href="workflows/mozakra-2-student-side.json" download data-ar="2 · الطالب">2 · Student side</a>
+    <a class="btn y" href="workflows/mozakra-3-weekly-report-errors.json" download data-ar="3 · التقرير والأخطاء">3 · Report and errors</a>
+    <a class="btn o" href="google-sheet/Mozakra.xlsx" download data-ar="قالب الشيت">Sheet template</a>
+    <a class="btn o" id="repo" hidden data-ar="المشروع على GitHub">View on GitHub</a>
+  </div>
+</div></section>
+</main>
+
+<footer class="wrap"><p data-ar="مبني بـ n8n وGemini وGoogle Drive وDocs وSheets وGmail. مشروع من OMNA n8n Automation Track، والتصميم على خطى <a href='https://omnyaatef22.github.io/OMNA-Mozakra/'>OMNA Mozakra</a>.">Built with n8n, Gemini, Google Drive, Docs, Sheets and Gmail. A project from the OMNA n8n Automation Track, with a design that follows <a href="https://omnyaatef22.github.io/OMNA-Mozakra/">OMNA Mozakra</a>.</p></footer>
+
+<script src="assets/data.js"></script>
+<script src="assets/lecture.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
